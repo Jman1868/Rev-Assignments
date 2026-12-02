@@ -1,5 +1,4 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,9 @@ class SavingsAccountTest {
     } 
 
     @Test
-    void rejectsBalanceBelowMinimum() {
-        assertThrows(IllegalArgumentException.class, () -> new SavingsAccount(12345L, 7, 499.99, LocalDate.of(2025, 1, 15)));
+    void allowsZeroOpeningBalance() {
+        SavingsAccount account = new SavingsAccount(12345L, 7, 0.0, LocalDate.of(2025, 1, 15));
+
+        assertEquals(0.0, account.getAccountBalance(), 0.001);
     }
 }

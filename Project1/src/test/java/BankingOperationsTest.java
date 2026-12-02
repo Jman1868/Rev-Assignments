@@ -1,0 +1,123 @@
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.banking.exception.InsufficientBalanceException;
+import com.banking.exception.InvalidAccountException;
+import com.banking.model.Account;
+import com.banking.model.Customer;
+import com.banking.model.SavingsAccount;
+import com.banking.model.Transaction;
+import com.banking.operations.BankingOperations;
+
+class BankingOperationsTest {
+
+    private BankingOperations operations;
+    private Customer customer;
+    private Account firstAccount;
+    private Account secondAccount;
+
+    @BeforeEach
+    void setUp() {
+        operations = new BankingOperations();
+        customer = new Customer("Test Customer", "test@example.com", "555-0100");
+        operations.createCustomer(customer);
+        firstAccount = operations.createAccount(customer.getCustomerId(), "Savings");
+        secondAccount = operations.createAccount(customer.getCustomerId(), "Current");
+    }
+
+    @Test
+    void createsCustomersWithUniqueIdsAndRejectsDuplicateEmailIgnoringCase() {
+        assertEquals(1, customer.getCustomerId());
+
+        Customer duplicate = new Customer("Other Customer", " TEST@example.com ", "555-0101");
+        assertThrows(IllegalArgumentException.class, () -> operations.createCustomer(duplicate));
+    }
+
+    @Test
+    void createsZeroBalanceAccountsForExistingCustomersWithUniqueNumbers() throws InvalidAccountException {
+        assertEquals(0.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertNotEquals(firstAccount.getAccountNumber(), secondAccount.getAccountNumber());
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createAccount(999, "Savings"));
+    }
+
+    @Test
+    void depositsAndRecordsTransaction() throws Exception {
+        operations.deposit(firstAccount.getAccountNumber(), 125.50);
+
+        assertEquals(125.50, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        List<Transaction> history = operations.getTransactionsForAccount(firstAccount.getAccountNumber());
+        assertEquals(1, history.size());
+        assertEquals("DEPOSIT", history.get(0).getTransactionType());
+        assertEquals(125.50, history.get(0).getAmount(), 0.001);
+    }
+
+    @Test
+    void rejectsInvalidDepositWithoutChangingBalanceOrHistory() throws Exception {
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.deposit(firstAccount.getAccountNumber(), 0.0));
+
+        assertEquals(0.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(0, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
+        assertThrows(InvalidAccountException.class, () -> operations.deposit(-1, 10.0));
+    }
+
+    @Test
+    void withdrawsOnlyWhenFundsAreAvailable() throws Exception {
+        operations.deposit(firstAccount.getAccountNumber(), 100.0);
+        operations.withdraw(firstAccount.getAccountNumber(), 35.0);
+
+        assertEquals(65.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(2, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
+    }
+
+    @Test
+    void rejectsInsufficientWithdrawalWithoutRecordingIt() throws Exception {
+        assertThrows(InsufficientBalanceException.class,
+                () -> operations.withdraw(firstAccount.getAccountNumber(), 1.0));
+
+        assertEquals(0, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
+        assertThrows(InvalidAccountException.class, () -> operations.checkBalance(-1));
+    }
+
+    @Test
+    void transfersBetweenAccountsAndRecordsBothSidesWithOneReference() throws Exception {
+        operations.deposit(firstAccount.getAccountNumber(), 200.0);
+        operations.transferMoney(firstAccount.getAccountNumber(), secondAccount.getAccountNumber(), 75.0);
+
+        assertEquals(125.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(75.0, operations.checkBalance(secondAccount.getAccountNumber()), 0.001);
+        List<Transaction> senderHistory = operations.getTransactionsForAccount(firstAccount.getAccountNumber());
+        List<Transaction> receiverHistory = operations.getTransactionsForAccount(secondAccount.getAccountNumber());
+        Transaction debit = senderHistory.get(1);
+        Transaction credit = receiverHistory.get(0);
+        assertEquals("TRANSFER_DEBIT", debit.getTransactionType());
+        assertEquals("TRANSFER_CREDIT", credit.getTransactionType());
+        assertEquals(debit.getTransactionReference(), credit.getTransactionReference());
+    }
+
+    @Test
+    void rejectsInvalidTransfersWithoutChangingEitherBalance() throws Exception {
+        operations.deposit(firstAccount.getAccountNumber(), 50.0);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.transferMoney(firstAccount.getAccountNumber(), firstAccount.getAccountNumber(), 1.0));
+        assertThrows(InsufficientBalanceException.class,
+                () -> operations.transferMoney(firstAccount.getAccountNumber(), secondAccount.getAccountNumber(), 51.0));
+        assertThrows(InvalidAccountException.class,
+                () -> operations.transferMoney(firstAccount.getAccountNumber(), -1, 1.0));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.transferMoney(firstAccount.getAccountNumber(), secondAccount.getAccountNumber(), -1.0));
+
+        assertEquals(50.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(0.0, operations.checkBalance(secondAccount.getAccountNumber()), 0.001);
+        assertEquals(1, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
+        assertThrows(InvalidAccountException.class, () -> operations.viewTransactionHistory(-1));
+    }
+}

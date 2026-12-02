@@ -4,11 +4,10 @@ import java.util.Random;
 
 public class AccountNumberGenerator {
 
+    private static final Random RANDOM = new Random();
+
     public static long generateAccountNumber() {
-
-        Random random = new Random();
-
-        return 1000000000L + random.nextInt(900000000);
+        return 1000000000L + RANDOM.nextInt(900000000);
     }
 
 }
