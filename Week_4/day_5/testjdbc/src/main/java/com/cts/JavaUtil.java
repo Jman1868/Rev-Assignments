@@ -2,11 +2,14 @@ package com.cts;
 
 import io.github.cdimascio.dotenv.Dotenv;
 
+import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -108,6 +111,63 @@ public class JavaUtil {
             statement.executeUpdate();
         }
     }
+
+
+    public int addnumber(int num1, int num2){
+
+        String sql = "{? = call add_numbers(?, ?)}"; 
+        
+        int result=0;
+        try(
+
+            Connection conn = getConnection();
+            CallableStatement stmt =  conn.prepareCall(sql)
+
+        ){
+            stmt.registerOutParameter(1, Types.INTEGER);
+            stmt.setInt(2, num1);
+            stmt.setInt(3, num2);
+            stmt.execute();
+
+            result = stmt.getInt(1);
+            System.out.println(result);
+       
+        }
+        catch (SQLException e){
+
+            e.printStackTrace();
+        }
+
+
+        return result;
+    }
+
+
+        public void printMetaData() {
+        final String sql = "SELECT id, email, firstname, lastname FROM users WHERE id = 1";
+
+        try (
+            Connection conn = getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql);
+        ) {
+            try (ResultSet res = ps.executeQuery()) {
+                ResultSetMetaData meta = res.getMetaData();
+                int n = meta.getColumnCount();
+                for(int i = 1; i <= n; i++) {
+                    System.out.println("Column label: " + meta.getColumnLabel(i));
+                    System.out.println("Column Name: " + meta.getColumnName(i));
+                    System.out.println("Column Type: " + meta.getColumnTypeName(i));
+                }
+            } catch( SQLException e) {
+                e.printStackTrace();
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+
 
     private User mapRow(ResultSet resultSet) throws SQLException {
         return new User(
