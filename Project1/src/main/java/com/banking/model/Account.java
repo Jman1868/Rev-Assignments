@@ -2,6 +2,11 @@ package com.banking.model;
 
 import java.time.LocalDate;
 
+/**
+ * Base representation shared by all account types.
+ * It is abstract because an Account should be used only through a specific account
+ * such as SavingsAccount or CurrentAccount.
+ */
 public abstract class Account {
 
     private long accountNumber;
@@ -9,6 +14,9 @@ public abstract class Account {
     private double accountBalance;
     private LocalDate createdDate;
 
+    /**
+     * Initializes the common fields shared by all account types.
+     */
     public Account(long accountNumber, int customerId, double accountBalance, LocalDate createdDate) {
         this.accountNumber = accountNumber;
         this.customerId = customerId;

@@ -1,15 +1,26 @@
 package com.banking.model;
 
+/**
+ * Represents a bank customer.
+ * Encapsulation keeps the fields private and allows controlled access through getters and setters.
+ */
 public class Customer {
     private int customerId;
     private String customerName;
     private String email;
     private String phone;
 
+    /**
+     * Creates a customer before an ID has been assigned.
+     * The banking implementation assigns and stores the generated ID.
+     */
     public Customer(String customerName, String email, String phone) {
         this(0, customerName, email, phone);
     }
 
+    /**
+     * Creates a customer with an explicitly supplied ID.
+     */
     public Customer(int customerId, String customerName, String email, String phone) {
         this.customerId = customerId;
         this.customerName = customerName;

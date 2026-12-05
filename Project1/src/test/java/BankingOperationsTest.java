@@ -15,6 +15,10 @@ import com.banking.model.SavingsAccount;
 import com.banking.model.Transaction;
 import com.banking.operations.BankingOperations;
 
+/**
+ * JUnit tests for customer, account, deposit, withdrawal, transfer, and history behavior.
+ * Each test starts with a fresh in-memory BankingOperations instance.
+ */
 class BankingOperationsTest {
 
     private BankingOperations operations;
@@ -24,6 +28,7 @@ class BankingOperationsTest {
 
     @BeforeEach
     void setUp() {
+        // A fresh implementation and separate accounts are created for every test.
         operations = new BankingOperations();
         customer = new Customer("Test Customer", "test@example.com", "555-0100");
         operations.createCustomer(customer);
@@ -33,7 +38,10 @@ class BankingOperationsTest {
 
     @Test
     void createsCustomersWithUniqueIdsAndRejectsDuplicateEmailIgnoringCase() {
-        assertEquals(1, customer.getCustomerId());
+        Customer secondCustomer = new Customer("Second Customer", "second@example.com", "555-0102");
+        operations.createCustomer(secondCustomer);
+
+        assertNotEquals(customer.getCustomerId(), secondCustomer.getCustomerId());
 
         Customer duplicate = new Customer("Other Customer", " TEST@example.com ", "555-0101");
         assertThrows(IllegalArgumentException.class, () -> operations.createCustomer(duplicate));
@@ -62,6 +70,8 @@ class BankingOperationsTest {
     void rejectsInvalidDepositWithoutChangingBalanceOrHistory() throws Exception {
         assertThrows(IllegalArgumentException.class,
                 () -> operations.deposit(firstAccount.getAccountNumber(), 0.0));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.deposit(firstAccount.getAccountNumber(), -25.0));
 
         assertEquals(0.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         assertEquals(0, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
@@ -75,6 +85,9 @@ class BankingOperationsTest {
 
         assertEquals(65.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         assertEquals(2, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
+        Transaction withdrawal = operations.getTransactionsForAccount(firstAccount.getAccountNumber()).get(1);
+        assertEquals("WITHDRAWAL", withdrawal.getTransactionType());
+        assertEquals(35.0, withdrawal.getAmount(), 0.001);
     }
 
     @Test
@@ -84,6 +97,25 @@ class BankingOperationsTest {
 
         assertEquals(0, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
         assertThrows(InvalidAccountException.class, () -> operations.checkBalance(-1));
+    }
+
+    @Test
+    void rejectsNegativeAndZeroWithdrawalAmounts() throws Exception {
+        operations.deposit(firstAccount.getAccountNumber(), 100.0);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.withdraw(firstAccount.getAccountNumber(), 0.0));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.withdraw(firstAccount.getAccountNumber(), -25.0));
+
+        assertEquals(100.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(1, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
+    }
+
+    @Test
+    void rejectsWithdrawalFromNonexistentAccount() {
+        assertThrows(InvalidAccountException.class,
+                () -> operations.withdraw(-1, 25.0));
     }
 
     @Test

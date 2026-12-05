@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import com.banking.model.SavingsAccount;
 
+/**
+ * Tests the SavingsAccount fields and constructor behavior.
+ */
 class SavingsAccountTest {
 
     @Test

@@ -2,6 +2,10 @@ package com.banking.model;
 
 import java.time.LocalDateTime;
 
+/**
+ * Stores the details of one banking transaction, including its account, type, amount,
+ * reference, and date/time.
+ */
 public class Transaction {
 
     private int transactionId;
@@ -11,6 +15,9 @@ public class Transaction {
     private String transactionReference;
     private LocalDateTime transactionDate;
 
+    /**
+     * Creates a transaction with an existing or generated transaction ID.
+     */
     public Transaction(int transactionId, long accountNumber, String transactionType, double amount, String transactionReference, LocalDateTime transactionDate) {
         
         this.transactionId = transactionId;
@@ -21,6 +28,9 @@ public class Transaction {
         this.transactionDate = transactionDate;
     }
 
+    /**
+     * Creates a transaction whose ID is assigned later.
+     */
     public Transaction(long accountNumber, String transactionType, double amount, String transactionReference, LocalDateTime transactionDate) {
         
         this.accountNumber = accountNumber;

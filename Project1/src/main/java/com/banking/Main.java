@@ -9,8 +9,17 @@ import com.banking.model.Customer;
 import com.banking.operations.BankingOperations;
 import com.banking.utility.InputUtility;
 
+/**
+ * Application entry point that connects the console menu to the banking operations.
+ * It repeatedly accepts menu choices and prints the result or a user-readable error.
+ */
 public class Main {
 
+    /**
+     * Starts the banking application and keeps it running until the user exits or input ends.
+     *
+     * @param args command-line arguments; this application does not require any
+     */
     public static void main(String[] args) {
         BankOperations bankingOperations = new BankingOperations();
         boolean running = true;
@@ -72,10 +81,14 @@ public class Main {
                 }
             }
         } catch (NoSuchElementException e) {
+            // Scanner can report this when an input stream reaches EOF instead of receiving exit choice 9.
             System.out.println("\nInput ended. Thank you for using our banking system.");
         }
     }
 
+    /**
+     * Prints the options available to the user.
+     */
     private static void displayMenu() {
         System.out.println("\n===== BANKING MANAGEMENT SYSTEM =====");
         System.out.println("1. Create Customer");
@@ -89,6 +102,11 @@ public class Main {
         System.out.println("9. Exit");
     }
 
+    /**
+     * Reads customer details and adds the customer through the operations interface.
+     *
+     * @param bankingOperations the banking implementation used to create the customer
+     */
     private static void createCustomer(BankOperations bankingOperations) {
         String name = InputUtility.getString("Enter customer name: ");
         String email = InputUtility.getString("Enter email: ");
@@ -98,6 +116,11 @@ public class Main {
         System.out.println("Customer created successfully. Customer ID: " + customer.getCustomerId());
     }
 
+    /**
+     * Reads an existing customer ID and account type, then creates the requested account.
+     *
+     * @param bankingOperations the banking implementation used to create the account
+     */
     private static void createAccount(BankOperations bankingOperations) {
         int customerId = InputUtility.getInt("Enter customer ID: ");
         String accountType = InputUtility.getString("Enter account type (Savings or Current): ");
