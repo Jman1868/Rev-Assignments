@@ -30,7 +30,7 @@ class BankingOperationsTest {
     void setUp() {
         // A fresh implementation and separate accounts are created for every test.
         operations = new BankingOperations();
-        customer = new Customer("Test Customer", "test@example.com", "555-0100");
+        customer = new Customer("Test Customer", "test@example.com", "5550101000");
         operations.createCustomer(customer);
         firstAccount = operations.createAccount(customer.getCustomerId(), "Savings");
         secondAccount = operations.createAccount(customer.getCustomerId(), "Current");
@@ -38,13 +38,66 @@ class BankingOperationsTest {
 
     @Test
     void createsCustomersWithUniqueIdsAndRejectsDuplicateEmailIgnoringCase() {
-        Customer secondCustomer = new Customer("Second Customer", "second@example.com", "555-0102");
+        Customer secondCustomer = new Customer("Second Customer", "second@example.com", "5550101002");
         operations.createCustomer(secondCustomer);
 
         assertNotEquals(customer.getCustomerId(), secondCustomer.getCustomerId());
 
-        Customer duplicate = new Customer("Other Customer", " TEST@example.com ", "555-0101");
+        Customer duplicate = new Customer("Other Customer", " TEST@example.com ", "5550101001");
         assertThrows(IllegalArgumentException.class, () -> operations.createCustomer(duplicate));
+    }
+
+    @Test
+    void rejectsCustomersWithInvalidNames() {
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("", "one@example.com", "5550101001")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("   ", "two@example.com", "5550101002")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("12345", "three@example.com", "5550101003")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer(repeatCharacter('A', 101), "four@example.com", "5550101004")));
+    }
+
+    @Test
+    void rejectsCustomersWithInvalidEmails() {
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("One", "not-an-email", "5550101001")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("Two", " ", "5550101002")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("Three",
+                        repeatCharacter('a', 89) + "@example.com", "5550101003")));
+    }
+
+    @Test
+    void rejectsCustomersWithInvalidPhoneNumbers() {
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("One", "one@example.com", "")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("Two", "two@example.com", "555010100")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("Three", "three@example.com", "555-010-1003")));
+    }
+
+    @Test
+    void rejectsCustomersWithNullValues() {
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(null));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer(null, "one@example.com", "5550101001")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("One", null, "5550101001")));
+        assertThrows(IllegalArgumentException.class,
+                () -> operations.createCustomer(new Customer("One", "one@example.com", null)));
+    }
+
+    private static String repeatCharacter(char character, int count) {
+        StringBuilder builder = new StringBuilder(count);
+        for (int i = 0; i < count; i++) {
+            builder.append(character);
+        }
+        return builder.toString();
     }
 
     @Test

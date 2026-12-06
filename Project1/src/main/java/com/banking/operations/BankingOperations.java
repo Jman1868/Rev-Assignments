@@ -44,17 +44,49 @@ public class BankingOperations implements BankOperations {
         if (customer == null) {
             throw new IllegalArgumentException("Customer details are required.");
         }
-        if (customer.getEmail() == null || customer.getEmail().trim().isEmpty()) {
-            throw new IllegalArgumentException("Customer email is required.");
+
+        String name = customer.getCustomerName();
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Customer name must not be blank.");
+        }
+        name = name.trim();
+        if (name.matches("\\d+")) {
+            throw new IllegalArgumentException("Customer name must not contain only numbers.");
+        }
+        if (name.length() > 100) {
+            throw new IllegalArgumentException("Customer name must not exceed 100 characters.");
         }
 
-        String email = customer.getEmail().trim();
+        String email = customer.getEmail();
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("Customer email must not be blank.");
+        }
+        email = email.trim();
+        if (email.length() > 100) {
+            throw new IllegalArgumentException("Customer email must not exceed 100 characters.");
+        }
+        if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            throw new IllegalArgumentException("Customer email format is invalid.");
+        }
+
+        String phone = customer.getPhone();
+        if (phone == null || phone.trim().isEmpty()) {
+            throw new IllegalArgumentException("Customer phone number must not be blank.");
+        }
+        phone = phone.trim();
+        if (!phone.matches("\\d{10}")) {
+            throw new IllegalArgumentException("Customer phone number must contain exactly 10 digits.");
+        }
+
         for (Customer existingCustomer : customers) {
             if (existingCustomer.getEmail().trim().equalsIgnoreCase(email)) {
                 throw new IllegalArgumentException("A customer with that email already exists.");
             }
         }
 
+        customer.setCustomerName(name);
+        customer.setEmail(email);
+        customer.setPhone(phone);
         customer.setCustomerId(nextCustomerId++);
         customers.add(customer);
     }

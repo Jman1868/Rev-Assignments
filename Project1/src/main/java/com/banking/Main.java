@@ -108,12 +108,72 @@ public class Main {
      * @param bankingOperations the banking implementation used to create the customer
      */
     private static void createCustomer(BankOperations bankingOperations) {
-        String name = InputUtility.getString("Enter customer name: ");
-        String email = InputUtility.getString("Enter email: ");
-        String phone = InputUtility.getString("Enter phone: ");
+        String name = getCustomerName();
+        String email = getCustomerEmail();
+        String phone = getCustomerPhone();
         Customer customer = new Customer(name, email, phone);
         bankingOperations.createCustomer(customer);
         System.out.println("Customer created successfully. Customer ID: " + customer.getCustomerId());
+    }
+
+    /**
+     * Repeats the name prompt until the user enters a nonblank, nonnumeric-only
+     * name of at most 100 characters.
+     *
+     * @return the trimmed customer name
+     */
+    private static String getCustomerName() {
+        while (true) {
+            String name = InputUtility.getString("Enter customer name: ");
+            if (name == null || name.trim().isEmpty()) {
+                System.out.println("Error: Customer name must not be blank.");
+            } else if (name.trim().matches("\\d+")) {
+                System.out.println("Error: Customer name must not contain only numbers.");
+            } else if (name.trim().length() > 100) {
+                System.out.println("Error: Customer name must not exceed 100 characters.");
+            } else {
+                return name.trim();
+            }
+        }
+    }
+
+    /**
+     * Repeats the email prompt until the user enters a nonblank address
+     * that matches the application's format and length requirements.
+     *
+     * @return the trimmed email address
+     */
+    private static String getCustomerEmail() {
+        while (true) {
+            String email = InputUtility.getString("Enter email: ");
+            if (email == null || email.trim().isEmpty()) {
+                System.out.println("Error: Customer email must not be blank.");
+            } else if (email.trim().length() > 100) {
+                System.out.println("Error: Customer email must not exceed 100 characters.");
+            } else if (!email.trim().matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+                System.out.println("Error: Customer email format is invalid.");
+            } else {
+                return email.trim();
+            }
+        }
+    }
+
+    /**
+     * Repeats the phone prompt until the user enters exactly 10 digits.
+     *
+     * @return the trimmed 10-digit phone number
+     */
+    private static String getCustomerPhone() {
+        while (true) {
+            String phone = InputUtility.getString("Enter phone: ");
+            if (phone == null || phone.trim().isEmpty()) {
+                System.out.println("Error: Customer phone number must not be blank.");
+            } else if (!phone.trim().matches("\\d{10}")) {
+                System.out.println("Error: Customer phone number must contain exactly 10 digits.");
+            } else {
+                return phone.trim();
+            }
+        }
     }
 
     /**
