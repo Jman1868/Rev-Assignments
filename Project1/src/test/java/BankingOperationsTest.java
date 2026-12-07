@@ -3,6 +3,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.sql.SQLException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,7 +20,7 @@ import com.banking.operations.BankingOperations;
 
 /**
  * JUnit tests for customer, account, deposit, withdrawal, transfer, and history behavior.
- * Each test starts with a fresh in-memory BankingOperations instance.
+ * Each test gets a fresh operations instance; customer rows are stored in MySQL.
  */
 class BankingOperationsTest {
 
@@ -27,24 +30,36 @@ class BankingOperationsTest {
     private Account secondAccount;
 
     @BeforeEach
-    void setUp() {
-        // A fresh implementation and separate accounts are created for every test.
+    void setUp() throws SQLException {
+        // A fresh operations instance and separate in-memory accounts are created for every test.
         operations = new BankingOperations();
-        customer = new Customer("Test Customer", "test@example.com", "5550101000");
+        customer = new Customer("Test Customer", uniqueEmail("test"), "5550101000");
         operations.createCustomer(customer);
         firstAccount = operations.createAccount(customer.getCustomerId(), "Savings");
         secondAccount = operations.createAccount(customer.getCustomerId(), "Current");
     }
 
     @Test
-    void createsCustomersWithUniqueIdsAndRejectsDuplicateEmailIgnoringCase() {
-        Customer secondCustomer = new Customer("Second Customer", "second@example.com", "5550101002");
+    void createsCustomersWithUniqueIdsAndRejectsDuplicateEmailIgnoringCase() throws SQLException {
+        Customer secondCustomer = new Customer("Second Customer", uniqueEmail("second"), "5550101002");
         operations.createCustomer(secondCustomer);
 
         assertNotEquals(customer.getCustomerId(), secondCustomer.getCustomerId());
 
-        Customer duplicate = new Customer("Other Customer", " TEST@example.com ", "5550101001");
+        Customer duplicate = new Customer("Other Customer", " " + customer.getEmail().toUpperCase(Locale.ROOT) + " ",
+                "5550101001");
         assertThrows(IllegalArgumentException.class, () -> operations.createCustomer(duplicate));
+    }
+
+    @Test
+    void retrievesCustomerByIdFromDatabase() throws SQLException {
+        Customer retrieved = operations.getCustomerById(customer.getCustomerId());
+
+        assertEquals(customer.getCustomerId(), retrieved.getCustomerId());
+        assertEquals(customer.getCustomerName(), retrieved.getCustomerName());
+        assertEquals(customer.getEmail(), retrieved.getEmail());
+        assertEquals(customer.getPhone(), retrieved.getPhone());
+        assertThrows(IllegalArgumentException.class, () -> operations.getCustomerById(-1));
     }
 
     @Test
@@ -100,8 +115,13 @@ class BankingOperationsTest {
         return builder.toString();
     }
 
+    private static String uniqueEmail(String prefix) {
+        return prefix + "+" + UUID.randomUUID() + "@example.com";
+    }
+
     @Test
-    void createsZeroBalanceAccountsForExistingCustomersWithUniqueNumbers() throws InvalidAccountException {
+    void createsZeroBalanceAccountsForExistingCustomersWithUniqueNumbers()
+            throws InvalidAccountException, SQLException {
         assertEquals(0.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         assertNotEquals(firstAccount.getAccountNumber(), secondAccount.getAccountNumber());
         assertThrows(IllegalArgumentException.class,

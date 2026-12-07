@@ -1,6 +1,7 @@
 package com.banking;
 
 import java.util.NoSuchElementException;
+import java.sql.SQLException;
 
 import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAccountException;
@@ -78,6 +79,8 @@ public class Main {
                     }
                 } catch (InsufficientBalanceException | InvalidAccountException | IllegalArgumentException e) {
                     System.out.println("Error: " + e.getMessage());
+                } catch (SQLException e) {
+                    System.out.println("Database error: " + e.getMessage());
                 }
             }
         } catch (NoSuchElementException e) {
@@ -107,7 +110,7 @@ public class Main {
      *
      * @param bankingOperations the banking implementation used to create the customer
      */
-    private static void createCustomer(BankOperations bankingOperations) {
+    private static void createCustomer(BankOperations bankingOperations) throws SQLException {
         String name = getCustomerName();
         String email = getCustomerEmail();
         String phone = getCustomerPhone();
@@ -181,7 +184,7 @@ public class Main {
      *
      * @param bankingOperations the banking implementation used to create the account
      */
-    private static void createAccount(BankOperations bankingOperations) {
+    private static void createAccount(BankOperations bankingOperations) throws SQLException {
         int customerId = InputUtility.getInt("Enter customer ID: ");
         String accountType = InputUtility.getString("Enter account type (Savings or Current): ");
         Account account = bankingOperations.createAccount(customerId, accountType);
