@@ -8,6 +8,7 @@ import com.banking.exception.InvalidAccountException;
 import com.banking.model.Account;
 import com.banking.model.Customer;
 import com.banking.operations.BankingOperations;
+import com.banking.utility.CustomerValidator;
 import com.banking.utility.InputUtility;
 
 /**
@@ -128,14 +129,11 @@ public class Main {
     private static String getCustomerName() {
         while (true) {
             String name = InputUtility.getString("Enter customer name: ");
-            if (name == null || name.trim().isEmpty()) {
-                System.out.println("Error: Customer name must not be blank.");
-            } else if (name.trim().matches("\\d+")) {
-                System.out.println("Error: Customer name must not contain only numbers.");
-            } else if (name.trim().length() > 100) {
-                System.out.println("Error: Customer name must not exceed 100 characters.");
-            } else {
+            try {
+                CustomerValidator.validateName(name);
                 return name.trim();
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
     }
@@ -149,14 +147,11 @@ public class Main {
     private static String getCustomerEmail() {
         while (true) {
             String email = InputUtility.getString("Enter email: ");
-            if (email == null || email.trim().isEmpty()) {
-                System.out.println("Error: Customer email must not be blank.");
-            } else if (email.trim().length() > 100) {
-                System.out.println("Error: Customer email must not exceed 100 characters.");
-            } else if (!email.trim().matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
-                System.out.println("Error: Customer email format is invalid.");
-            } else {
+            try {
+                CustomerValidator.validateEmail(email);
                 return email.trim();
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
     }
@@ -169,12 +164,11 @@ public class Main {
     private static String getCustomerPhone() {
         while (true) {
             String phone = InputUtility.getString("Enter phone: ");
-            if (phone == null || phone.trim().isEmpty()) {
-                System.out.println("Error: Customer phone number must not be blank.");
-            } else if (!phone.trim().matches("\\d{10}")) {
-                System.out.println("Error: Customer phone number must contain exactly 10 digits.");
-            } else {
+            try {
+                CustomerValidator.validatePhone(phone);
                 return phone.trim();
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
     }

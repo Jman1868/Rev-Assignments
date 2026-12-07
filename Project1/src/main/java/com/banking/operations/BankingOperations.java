@@ -23,6 +23,7 @@ import com.banking.model.CurrentAccount;
 import com.banking.model.SavingsAccount;
 import com.banking.model.Transaction;
 import com.banking.utility.AccountNumberGenerator;
+import com.banking.utility.CustomerValidator;
 
 /**
  * Implements banking operations.
@@ -48,37 +49,16 @@ public class BankingOperations implements BankOperations {
         }
 
         String name = customer.getCustomerName();
-        if (name == null || name.trim().isEmpty()) {
-            throw new IllegalArgumentException("Customer name must not be blank.");
-        }
+        CustomerValidator.validateName(name);
         name = name.trim();
-        if (name.matches("\\d+")) {
-            throw new IllegalArgumentException("Customer name must not contain only numbers.");
-        }
-        if (name.length() > 100) {
-            throw new IllegalArgumentException("Customer name must not exceed 100 characters.");
-        }
 
         String email = customer.getEmail();
-        if (email == null || email.trim().isEmpty()) {
-            throw new IllegalArgumentException("Customer email must not be blank.");
-        }
+        CustomerValidator.validateEmail(email);
         email = email.trim();
-        if (email.length() > 100) {
-            throw new IllegalArgumentException("Customer email must not exceed 100 characters.");
-        }
-        if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
-            throw new IllegalArgumentException("Customer email format is invalid.");
-        }
 
         String phone = customer.getPhone();
-        if (phone == null || phone.trim().isEmpty()) {
-            throw new IllegalArgumentException("Customer phone number must not be blank.");
-        }
+        CustomerValidator.validatePhone(phone);
         phone = phone.trim();
-        if (!phone.matches("\\d{10}")) {
-            throw new IllegalArgumentException("Customer phone number must contain exactly 10 digits.");
-        }
 
         String duplicateEmailQuery =
                 "SELECT customer_id FROM customers WHERE LOWER(TRIM(email)) = LOWER(?)";
