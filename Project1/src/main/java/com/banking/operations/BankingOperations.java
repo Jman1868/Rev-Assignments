@@ -105,26 +105,6 @@ public class BankingOperations implements BankOperations {
     }
 
     /**
-     * Adds a supplied account after validating that its owner exists and its number is unique.
-     * A supplied account is forced to a zero opening balance and gets today's date if needed.
-     */
-    @Override
-    public void createAccount(Account account) throws SQLException {
-        if (account == null) {
-            throw new IllegalArgumentException("Account details are required.");
-        }
-        requireCustomer(account.getCustomerId());
-        if (account.getAccountNumber() <= 0 || findAccountOrNull(account.getAccountNumber()) != null) {
-            throw new IllegalArgumentException("Account number must be positive and unique.");
-        }
-        account.setAccountBalance(0.0);
-        if (account.getCreatedDate() == null) {
-            account.setCreatedDate(LocalDate.now());
-        }
-        insertAccount(account);
-    }
-
-    /**
      * Creates a new SavingsAccount or CurrentAccount for an existing customer.
      * Account type matching is case-insensitive and starts with a zero balance.
      *

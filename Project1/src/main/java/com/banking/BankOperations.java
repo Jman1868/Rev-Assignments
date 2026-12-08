@@ -17,9 +17,6 @@ public interface BankOperations {
     /** Creates a customer in the database and assigns its generated ID. */
     void createCustomer(Customer customer) throws SQLException;
 
-    /** Validates and stores an account supplied as an object. */
-    void createAccount(Account account) throws SQLException;
-
     /**
      * Creates a Savings or Current account for an existing customer.
      *
