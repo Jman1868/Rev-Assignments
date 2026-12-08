@@ -3,6 +3,9 @@ package com.banking;
 import java.util.NoSuchElementException;
 import java.sql.SQLException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.banking.repository.AccountRepository;
 import com.banking.repository.BankRepository;
 import com.banking.repository.CustomerRepository;
@@ -24,6 +27,8 @@ import com.banking.utility.InputUtility;
  * It repeatedly accepts menu choices and prints the result or a user-readable error.
  */
 public class Main {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(Main.class);
 
     /**
      * Starts the banking application and keeps it running until the user exits or input ends.
@@ -92,13 +97,16 @@ public class Main {
                             System.out.println("Invalid choice. Please choose a number from 1 to 9.");
                     }
                 } catch (InsufficientBalanceException | InvalidAccountException | IllegalArgumentException e) {
+                    LOGGER.warn("Banking operation was rejected", e);
                     System.out.println("Error: " + e.getMessage());
                 } catch (SQLException e) {
+                    LOGGER.error("Database operation failed", e);
                     System.out.println("Database error: " + e.getMessage());
                 }
             }
         } catch (NoSuchElementException e) {
             // Scanner can report this when an input stream reaches EOF instead of receiving exit choice 9.
+            LOGGER.debug("Console input ended", e);
             System.out.println("\nInput ended. Thank you for using our banking system.");
         }
     }
@@ -146,6 +154,7 @@ public class Main {
                 CustomerValidator.validateName(name);
                 return name.trim();
             } catch (IllegalArgumentException e) {
+                LOGGER.debug("Customer name validation failed", e);
                 System.out.println("Error: " + e.getMessage());
             }
         }
@@ -164,6 +173,7 @@ public class Main {
                 CustomerValidator.validateEmail(email);
                 return email.trim();
             } catch (IllegalArgumentException e) {
+                LOGGER.debug("Customer email validation failed", e);
                 System.out.println("Error: " + e.getMessage());
             }
         }
@@ -181,6 +191,7 @@ public class Main {
                 CustomerValidator.validatePhone(phone);
                 return phone.trim();
             } catch (IllegalArgumentException e) {
+                LOGGER.debug("Customer phone validation failed", e);
                 System.out.println("Error: " + e.getMessage());
             }
         }

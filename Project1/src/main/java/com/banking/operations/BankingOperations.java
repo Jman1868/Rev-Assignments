@@ -7,6 +7,9 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.math.BigDecimal;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.banking.BankOperations;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.BankRepository;
@@ -26,6 +29,8 @@ import com.banking.utility.CustomerValidator;
  * Coordinates banking operations and delegates persistence to repositories.
  */
 public class BankingOperations implements BankOperations {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BankingOperations.class);
 
     private final BankRepository bankRepository;
     private final CustomerRepository customerRepository;
@@ -59,17 +64,17 @@ public class BankingOperations implements BankOperations {
             throw new IllegalArgumentException("Customer details are required.");
         }
 
+        LOGGER.debug("Validating customer creation request");
         String name = customer.getCustomerName();
         CustomerValidator.validateName(name);
-        name = name.trim();
+        name = name.trim().replaceAll(" +", " ").toLowerCase(Locale.ROOT);
 
         String email = customer.getEmail();
         CustomerValidator.validateEmail(email);
-        email = email.trim();
+        email = email.trim().toLowerCase(Locale.ROOT);
 
         String phone = customer.getPhone();
         CustomerValidator.validatePhone(phone);
-        phone = phone.trim();
 
         try (Connection connection = bankRepository.getConnection()) {
             if (customerRepository.emailExists(connection, email)) {
@@ -80,6 +85,7 @@ public class BankingOperations implements BankOperations {
             customer.setEmail(email);
             customer.setPhone(phone);
             customer.setCustomerId(customerId);
+            LOGGER.info("Created customer id={}", customerId);
         } catch (SQLException e) {
             // The unique index also protects against duplicate emails inserted concurrently.
             if (e.getErrorCode() == 1062) {
@@ -101,6 +107,7 @@ public class BankingOperations implements BankOperations {
      */
     @Override
     public Account createAccount(int customerId, String accountType) throws SQLException {
+        LOGGER.debug("Creating account for customer id={} with type={}", customerId, accountType);
         requireCustomer(customerId);
         if (accountType == null) {
             throw new IllegalArgumentException("Choose Savings or Current account.");
@@ -119,6 +126,7 @@ public class BankingOperations implements BankOperations {
             account = new CurrentAccount(accountNumber, customerId, 0.0, LocalDate.now());
         }
         insertAccount(account);
+        LOGGER.info("Created {} account for customer id={}", normalizedType, customerId);
         return account;
     }
 
@@ -137,6 +145,7 @@ public class BankingOperations implements BankOperations {
         boolean hasAccounts = false;
         try (Connection connection = bankRepository.getConnection()) {
             List<Account> accounts = accountRepository.findByCustomerId(connection, customerId);
+            LOGGER.info("Displaying customer id={} with {} account(s)", customerId, accounts.size());
             for (Account account : accounts) {
                 System.out.println(account);
                 hasAccounts = true;
@@ -162,6 +171,7 @@ public class BankingOperations implements BankOperations {
             if (customer == null) {
                 throw new IllegalArgumentException("Customer not found.");
             }
+            LOGGER.debug("Retrieved customer id={}", customerId);
             return customer;
         }
     }
@@ -196,6 +206,7 @@ public class BankingOperations implements BankOperations {
                     reference, null);
             connection.commit();
             account.setAccountBalance(newBalance);
+            LOGGER.info("Deposit completed successfully");
         } catch (SQLException e) {
             connection.rollback();
             throw e;
@@ -227,6 +238,7 @@ public class BankingOperations implements BankOperations {
             transactionRepository.insert(connection, accountNumber, "WITHDRAWAL", amount, reference, null);
             connection.commit();
             account.setAccountBalance(newBalance);
+            LOGGER.info("Withdrawal completed successfully");
         } catch (SQLException e) {
             connection.rollback();
             throw e;
@@ -292,6 +304,7 @@ public class BankingOperations implements BankOperations {
 
             sender.setAccountBalance(senderBalance);
             receiver.setAccountBalance(receiverBalance);
+            LOGGER.info("Transfer completed successfully");
         } catch (SQLException e) {
             connection.rollback();
             throw e;
@@ -310,6 +323,8 @@ public class BankingOperations implements BankOperations {
     public void viewTransactionHistory(long accountNumber)
             throws InvalidAccountException, SQLException {
         List<Transaction> accountTransactions = getTransactionsForAccount(accountNumber);
+        LOGGER.info("Displaying transaction history with {} entr{}",
+                accountTransactions.size(), accountTransactions.size() == 1 ? "y" : "ies");
         System.out.println("Transaction history for account " + accountNumber + ":");
         if (accountTransactions.isEmpty()) {
             System.out.println("No transactions found.");
@@ -331,7 +346,9 @@ public class BankingOperations implements BankOperations {
             throws InvalidAccountException, SQLException {
         findAccount(accountNumber);
         try (Connection connection = bankRepository.getConnection()) {
-            return transactionRepository.findByAccountNumber(connection, accountNumber);
+            List<Transaction> transactions = transactionRepository.findByAccountNumber(connection, accountNumber);
+            LOGGER.trace("Retrieved {} transaction record(s)", transactions.size());
+            return transactions;
         }
     }
 

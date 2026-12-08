@@ -2,12 +2,16 @@ package com.banking.utility;
 
 import java.util.Scanner;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Provides reusable console-input methods.
  * Invalid integer, long, or decimal input is repeated until valid input is entered.
  */
 public class InputUtility {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(InputUtility.class);
     private static final Scanner scanner = new Scanner(System.in);
 
     /**
@@ -34,6 +38,7 @@ public class InputUtility {
                 return Integer.parseInt(value.trim());
             } catch (NumberFormatException e) {
                 // Keep the menu usable instead of terminating when the input is not an integer.
+                LOGGER.debug("Invalid integer input", e);
                 System.out.println("Please enter a valid whole number.");
             }
         }
@@ -51,6 +56,7 @@ public class InputUtility {
             try {
                 return Long.parseLong(value.trim());
             } catch (NumberFormatException e) {
+                LOGGER.debug("Invalid long integer input", e);
                 System.out.println("Please enter a valid whole number.");
             }
         }
@@ -68,6 +74,7 @@ public class InputUtility {
             try {
                 return Double.parseDouble(value.trim());
             } catch (NumberFormatException e) {
+                LOGGER.debug("Invalid decimal input", e);
                 System.out.println("Please enter a valid amount.");
             }
         }

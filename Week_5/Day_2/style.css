@@ -1,0 +1,122 @@
+
+/* General page styling */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6f9;
+    color: #333;
+    margin: 0;
+    padding: 30px;
+}
+
+/* Page heading */
+h2 {
+    text-align: center;
+    color: #2c3e50;
+}
+
+p {
+    color: #555;
+}
+
+/* Form container */
+form {
+    max-width: 700px;
+    margin: 20px auto;
+    background-color: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Fieldset sections */
+fieldset {
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+/* Section headings */
+legend {
+    font-weight: bold;
+    color: #2c3e50;
+    padding: 0 8px;
+}
+
+/* Labels */
+label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Text inputs, dropdowns and text areas */
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="date"],
+input[type="number"],
+select,
+textarea {
+    width: 100%;
+    padding: 9px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+/* Input focus effect */
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: #3498db;
+}
+
+/* Radio buttons and checkboxes */
+input[type="radio"],
+input[type="checkbox"] {
+    margin-right: 5px;
+}
+
+/* Range and color inputs */
+input[type="range"],
+input[type="color"] {
+    margin-top: 8px;
+}
+
+/* Buttons */
+input[type="submit"],
+input[type="reset"] {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+/* Register button */
+input[type="submit"] {
+    background-color: #3498db;
+    color: white;
+}
+
+input[type="submit"]:hover {
+    background-color: #2980b9;
+}
+
+/* Clear button */
+input[type="reset"] {
+    background-color: #e0e0e0;
+    color: #333;
+}
+
+input[type="reset"]:hover {
+    background-color: #ccc;
+}
+
+/* Small helper text */
+small {
+    color: #777;
+}
