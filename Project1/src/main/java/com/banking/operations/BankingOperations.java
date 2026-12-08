@@ -1,20 +1,17 @@
 package com.banking.operations;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.time.LocalDate;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
-import java.sql.Types;
 import java.math.BigDecimal;
 
 import com.banking.BankOperations;
-import com.banking.database.DBConnection;
+import com.banking.repository.AccountRepository;
+import com.banking.repository.BankRepository;
+import com.banking.repository.CustomerRepository;
+import com.banking.repository.TransactionRepository;
 import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAccountException;
 import com.banking.model.Account;
@@ -26,13 +23,27 @@ import com.banking.utility.AccountNumberGenerator;
 import com.banking.utility.CustomerValidator;
 
 /**
- * Implements banking operations.
- * Customers and accounts are stored in MySQL; transaction operations remain in memory
- * until their later JDBC migration stages.
+ * Coordinates banking operations and delegates persistence to repositories.
  */
 public class BankingOperations implements BankOperations {
 
+    private final BankRepository bankRepository;
+    private final CustomerRepository customerRepository;
+    private final AccountRepository accountRepository;
+    private final TransactionRepository transactionRepository;
     private int nextReferenceId = 1;
+
+    public BankingOperations(BankRepository bankRepository, CustomerRepository customerRepository,
+            AccountRepository accountRepository, TransactionRepository transactionRepository) {
+        if (bankRepository == null || customerRepository == null
+                || accountRepository == null || transactionRepository == null) {
+            throw new IllegalArgumentException("Bank repositories are required.");
+        }
+        this.bankRepository = bankRepository;
+        this.customerRepository = customerRepository;
+        this.accountRepository = accountRepository;
+        this.transactionRepository = transactionRepository;
+    }
 
     /**
      * Creates a customer and assigns the next unique customer ID.
@@ -60,41 +71,15 @@ public class BankingOperations implements BankOperations {
         CustomerValidator.validatePhone(phone);
         phone = phone.trim();
 
-        String duplicateEmailQuery =
-                "SELECT customer_id FROM customers WHERE LOWER(TRIM(email)) = LOWER(?)";
-        String insertCustomerQuery =
-                "INSERT INTO customers (customer_name, email, phone) VALUES (?, ?, ?)";
-
-        try (Connection connection = DBConnection.getConnection()) {
-            try (PreparedStatement statement = connection.prepareStatement(duplicateEmailQuery)) {
-                statement.setString(1, email);
-                try (ResultSet results = statement.executeQuery()) {
-                    if (results.next()) {
-                        throw new IllegalArgumentException("A customer with that email already exists.");
-                    }
-                }
+        try (Connection connection = bankRepository.getConnection()) {
+            if (customerRepository.emailExists(connection, email)) {
+                throw new IllegalArgumentException("A customer with that email already exists.");
             }
-
-            try (PreparedStatement statement = connection.prepareStatement(
-                    insertCustomerQuery, Statement.RETURN_GENERATED_KEYS)) {
-                statement.setString(1, name);
-                statement.setString(2, email);
-                statement.setString(3, phone);
-
-                if (statement.executeUpdate() != 1) {
-                    throw new SQLException("Customer insert did not create exactly one row.");
-                }
-
-                try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
-                    if (!generatedKeys.next()) {
-                        throw new SQLException("Customer insert did not return a generated ID.");
-                    }
-                    customer.setCustomerName(name);
-                    customer.setEmail(email);
-                    customer.setPhone(phone);
-                    customer.setCustomerId(generatedKeys.getInt(1));
-                }
-            }
+            int customerId = customerRepository.insert(connection, name, email, phone);
+            customer.setCustomerName(name);
+            customer.setEmail(email);
+            customer.setPhone(phone);
+            customer.setCustomerId(customerId);
         } catch (SQLException e) {
             // The unique index also protects against duplicate emails inserted concurrently.
             if (e.getErrorCode() == 1062) {
@@ -150,17 +135,11 @@ public class BankingOperations implements BankOperations {
         System.out.println(customer);
         System.out.println("Accounts:");
         boolean hasAccounts = false;
-        String query =
-                "SELECT account_number, customer_id, account_type, balance, created_date "
-                + "FROM accounts WHERE customer_id = ?";
-        try (Connection connection = DBConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setInt(1, customerId);
-            try (ResultSet results = statement.executeQuery()) {
-                while (results.next()) {
-                    System.out.println(mapAccount(results));
-                    hasAccounts = true;
-                }
+        try (Connection connection = bankRepository.getConnection()) {
+            List<Account> accounts = accountRepository.findByCustomerId(connection, customerId);
+            for (Account account : accounts) {
+                System.out.println(account);
+                hasAccounts = true;
             }
         }
         if (!hasAccounts) {
@@ -178,20 +157,12 @@ public class BankingOperations implements BankOperations {
      */
     @Override
     public Customer getCustomerById(int customerId) throws SQLException {
-        String query = "SELECT customer_id, customer_name, email, phone FROM customers WHERE customer_id = ?";
-        try (Connection connection = DBConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setInt(1, customerId);
-            try (ResultSet results = statement.executeQuery()) {
-                if (!results.next()) {
-                    throw new IllegalArgumentException("Customer not found.");
-                }
-                return new Customer(
-                        results.getInt("customer_id"),
-                        results.getString("customer_name"),
-                        results.getString("email"),
-                        results.getString("phone"));
+        try (Connection connection = bankRepository.getConnection()) {
+            Customer customer = customerRepository.findById(connection, customerId);
+            if (customer == null) {
+                throw new IllegalArgumentException("Customer not found.");
             }
+            return customer;
         }
     }
 
@@ -216,11 +187,12 @@ public class BankingOperations implements BankOperations {
         }
 
         String reference = nextReference("DEP");
-        Connection connection = DBConnection.getConnection();
+        Connection connection = bankRepository.getConnection();
         try {
             connection.setAutoCommit(false);
-            updateBalance(connection, accountNumber, BigDecimal.valueOf(newBalance).setScale(2));
-            insertTransaction(connection, accountNumber, "DEPOSIT", amount,
+            accountRepository.updateBalance(connection, accountNumber,
+                    BigDecimal.valueOf(newBalance).setScale(2));
+            transactionRepository.insert(connection, accountNumber, "DEPOSIT", amount,
                     reference, null);
             connection.commit();
             account.setAccountBalance(newBalance);
@@ -247,11 +219,12 @@ public class BankingOperations implements BankOperations {
 
         double newBalance = account.getAccountBalance() - amount;
         String reference = nextReference("WDR");
-        Connection connection = DBConnection.getConnection();
+        Connection connection = bankRepository.getConnection();
         try {
             connection.setAutoCommit(false);
-            updateBalance(connection, accountNumber, BigDecimal.valueOf(newBalance).setScale(2));
-            insertTransaction(connection, accountNumber, "WITHDRAWAL", amount, reference, null);
+            accountRepository.updateBalance(connection, accountNumber,
+                    BigDecimal.valueOf(newBalance).setScale(2));
+            transactionRepository.insert(connection, accountNumber, "WITHDRAWAL", amount, reference, null);
             connection.commit();
             account.setAccountBalance(newBalance);
         } catch (SQLException e) {
@@ -306,15 +279,15 @@ public class BankingOperations implements BankOperations {
         // The same reference links the sender debit and receiver credit as one transfer.
         String reference = nextReference("TRF");
         double senderBalance = sender.getAccountBalance() - amount;
-        Connection connection = DBConnection.getConnection();
+        Connection connection = bankRepository.getConnection();
         try {
             connection.setAutoCommit(false);
-            updateBalance(connection, senderAccount,
+            accountRepository.updateBalance(connection, senderAccount,
                     BigDecimal.valueOf(senderBalance).setScale(2));
-            updateBalance(connection, receiverAccount,
+            accountRepository.updateBalance(connection, receiverAccount,
                     BigDecimal.valueOf(receiverBalance).setScale(2));
-            insertTransaction(connection, senderAccount, "TRANSFER", amount, reference, "DEBIT");
-            insertTransaction(connection, receiverAccount, "TRANSFER", amount, reference, "CREDIT");
+            transactionRepository.insert(connection, senderAccount, "TRANSFER", amount, reference, "DEBIT");
+            transactionRepository.insert(connection, receiverAccount, "TRANSFER", amount, reference, "CREDIT");
             connection.commit();
 
             sender.setAccountBalance(senderBalance);
@@ -357,33 +330,9 @@ public class BankingOperations implements BankOperations {
     public List<Transaction> getTransactionsForAccount(long accountNumber)
             throws InvalidAccountException, SQLException {
         findAccount(accountNumber);
-        List<Transaction> accountTransactions = new ArrayList<>();
-        String query =
-                "SELECT transaction_id, account_number, transaction_type, amount, "
-                + "transaction_reference, transfer_direction, transaction_date "
-                + "FROM transactions WHERE account_number = ? "
-                + "ORDER BY transaction_date ASC, transaction_id ASC";
-        try (Connection connection = DBConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setLong(1, accountNumber);
-            try (ResultSet results = statement.executeQuery()) {
-                while (results.next()) {
-                    String type = results.getString("transaction_type");
-                    String direction = results.getString("transfer_direction");
-                    if ("TRANSFER".equals(type) && direction != null) {
-                        type = "TRANSFER_" + direction;
-                    }
-                    accountTransactions.add(new Transaction(
-                            results.getInt("transaction_id"),
-                            results.getLong("account_number"),
-                            type,
-                            results.getBigDecimal("amount").doubleValue(),
-                            results.getString("transaction_reference"),
-                            results.getTimestamp("transaction_date").toLocalDateTime()));
-                }
-            }
+        try (Connection connection = bankRepository.getConnection()) {
+            return transactionRepository.findByAccountNumber(connection, accountNumber);
         }
-        return Collections.unmodifiableList(accountTransactions);
     }
 
     private void requireCustomer(int customerId) throws SQLException {
@@ -400,57 +349,15 @@ public class BankingOperations implements BankOperations {
     }
 
     private Account findAccountOrNull(long accountNumber) throws SQLException {
-        String query =
-                "SELECT account_number, customer_id, account_type, balance, created_date "
-                + "FROM accounts WHERE account_number = ?";
-        try (Connection connection = DBConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setLong(1, accountNumber);
-            try (ResultSet results = statement.executeQuery()) {
-                if (results.next()) {
-                    return mapAccount(results);
-                }
-            }
+        try (Connection connection = bankRepository.getConnection()) {
+            return accountRepository.findByNumber(connection, accountNumber);
         }
-        return null;
     }
 
     private void insertAccount(Account account) throws SQLException {
-        String query =
-                "INSERT INTO accounts (account_number, customer_id, account_type, balance, created_date) "
-                + "VALUES (?, ?, ?, ?, ?)";
-        try (Connection connection = DBConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setLong(1, account.getAccountNumber());
-            statement.setInt(2, account.getCustomerId());
-            statement.setString(3, account instanceof SavingsAccount ? "Savings" : "Current");
-            statement.setBigDecimal(4, BigDecimal.valueOf(account.getAccountBalance()).setScale(2));
-            statement.setDate(5, java.sql.Date.valueOf(account.getCreatedDate()));
-
-            try {
-                if (statement.executeUpdate() != 1) {
-                    throw new SQLException("Account insert did not create exactly one row.");
-                }
-            } catch (SQLException e) {
-                if (e.getErrorCode() == 1062) {
-                    throw new IllegalArgumentException("Account number must be positive and unique.");
-                }
-                throw e;
-            }
+        try (Connection connection = bankRepository.getConnection()) {
+            accountRepository.insert(connection, account);
         }
-    }
-
-    private Account mapAccount(ResultSet results) throws SQLException {
-        long accountNumber = results.getLong("account_number");
-        int customerId = results.getInt("customer_id");
-        String accountType = results.getString("account_type");
-        double balance = results.getBigDecimal("balance").doubleValue();
-        LocalDate createdDate = results.getDate("created_date").toLocalDate();
-
-        if ("Savings".equalsIgnoreCase(accountType)) {
-            return new SavingsAccount(accountNumber, customerId, balance, createdDate);
-        }
-        return new CurrentAccount(accountNumber, customerId, balance, createdDate);
     }
 
     private long generateUniqueAccountNumber() throws SQLException {
@@ -460,40 +367,6 @@ public class BankingOperations implements BankOperations {
             // Generate again if a previous account has the same number.
         } while (findAccountOrNull(accountNumber) != null);
         return accountNumber;
-    }
-
-    private void updateBalance(Connection connection, long accountNumber, BigDecimal balance)
-            throws SQLException {
-        String query = "UPDATE accounts SET balance = ? WHERE account_number = ?";
-        try (PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setBigDecimal(1, balance);
-            statement.setLong(2, accountNumber);
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Account balance update did not update exactly one row.");
-            }
-        }
-    }
-
-    private void insertTransaction(Connection connection, long accountNumber, String type,
-            double amount, String reference, String direction) throws SQLException {
-        String query =
-                "INSERT INTO transactions "
-                + "(account_number, transaction_type, amount, transaction_reference, transfer_direction) "
-                + "VALUES (?, ?, ?, ?, ?)";
-        try (PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setLong(1, accountNumber);
-            statement.setString(2, type);
-            statement.setBigDecimal(3, BigDecimal.valueOf(amount).setScale(2));
-            statement.setString(4, reference);
-            if (direction == null) {
-                statement.setNull(5, Types.VARCHAR);
-            } else {
-                statement.setString(5, direction);
-            }
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Transaction insert did not create exactly one row.");
-            }
-        }
     }
 
     // All money operations require a finite amount that is greater than zero.

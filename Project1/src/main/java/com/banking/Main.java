@@ -3,6 +3,14 @@ package com.banking;
 import java.util.NoSuchElementException;
 import java.sql.SQLException;
 
+import com.banking.repository.AccountRepository;
+import com.banking.repository.BankRepository;
+import com.banking.repository.CustomerRepository;
+import com.banking.repository.JdbcAccountRepository;
+import com.banking.repository.JdbcBankRepository;
+import com.banking.repository.JdbcCustomerRepository;
+import com.banking.repository.JdbcTransactionRepository;
+import com.banking.repository.TransactionRepository;
 import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAccountException;
 import com.banking.model.Account;
@@ -23,7 +31,12 @@ public class Main {
      * @param args command-line arguments; this application does not require any
      */
     public static void main(String[] args) {
-        BankOperations bankingOperations = new BankingOperations();
+        BankRepository bankRepository = new JdbcBankRepository();
+        CustomerRepository customerRepository = new JdbcCustomerRepository();
+        AccountRepository accountRepository = new JdbcAccountRepository();
+        TransactionRepository transactionRepository = new JdbcTransactionRepository();
+        BankOperations bankingOperations = new BankingOperations(
+                bankRepository, customerRepository, accountRepository, transactionRepository);
         boolean running = true;
 
         try {

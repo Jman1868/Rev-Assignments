@@ -12,6 +12,14 @@ import org.junit.jupiter.api.Test;
 
 import com.banking.exception.InsufficientBalanceException;
 import com.banking.exception.InvalidAccountException;
+import com.banking.repository.AccountRepository;
+import com.banking.repository.BankRepository;
+import com.banking.repository.CustomerRepository;
+import com.banking.repository.JdbcAccountRepository;
+import com.banking.repository.JdbcBankRepository;
+import com.banking.repository.JdbcCustomerRepository;
+import com.banking.repository.JdbcTransactionRepository;
+import com.banking.repository.TransactionRepository;
 import com.banking.model.Account;
 import com.banking.model.Customer;
 import com.banking.model.SavingsAccount;
@@ -32,7 +40,12 @@ class BankingOperationsTest {
     @BeforeEach
     void setUp() throws SQLException {
         // A fresh operations instance and separate in-memory accounts are created for every test.
-        operations = new BankingOperations();
+        BankRepository bankRepository = new JdbcBankRepository();
+        CustomerRepository customerRepository = new JdbcCustomerRepository();
+        AccountRepository accountRepository = new JdbcAccountRepository();
+        TransactionRepository transactionRepository = new JdbcTransactionRepository();
+        operations = new BankingOperations(
+                bankRepository, customerRepository, accountRepository, transactionRepository);
         customer = new Customer("Test Customer", uniqueEmail("test"), "5550101000");
         operations.createCustomer(customer);
         firstAccount = operations.createAccount(customer.getCustomerId(), "Savings");
