@@ -15,6 +15,7 @@ import com.banking.model.SavingsAccount;
 
 public class JdbcAccountRepository implements AccountRepository {
 
+    /** {@inheritDoc} */
     @Override
     public void insert(Connection connection, Account account) throws SQLException {
         String query =
@@ -40,6 +41,7 @@ public class JdbcAccountRepository implements AccountRepository {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public Account findByNumber(Connection connection, long accountNumber) throws SQLException {
         String query =
@@ -56,6 +58,7 @@ public class JdbcAccountRepository implements AccountRepository {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<Account> findByCustomerId(Connection connection, int customerId) throws SQLException {
         String query =
@@ -73,6 +76,7 @@ public class JdbcAccountRepository implements AccountRepository {
         return accounts;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void updateBalance(Connection connection, long accountNumber, BigDecimal balance)
             throws SQLException {
@@ -86,6 +90,13 @@ public class JdbcAccountRepository implements AccountRepository {
         }
     }
 
+    /**
+     * Maps the current database row to its matching account model.
+     *
+     * @param results result set positioned on an account row
+     * @return a savings or current account populated from the row
+     * @throws SQLException if an account column cannot be read
+     */
     private Account mapAccount(ResultSet results) throws SQLException {
         long accountNumber = results.getLong("account_number");
         int customerId = results.getInt("customer_id");

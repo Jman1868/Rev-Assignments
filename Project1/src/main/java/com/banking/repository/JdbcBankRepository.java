@@ -10,6 +10,7 @@ import com.banking.database.DBConnection;
  */
 public class JdbcBankRepository implements BankRepository {
 
+    /** {@inheritDoc} */
     @Override
     public Connection getConnection() throws SQLException {
         return DBConnection.getConnection();

@@ -14,6 +14,7 @@ import com.banking.model.Transaction;
 
 public class JdbcTransactionRepository implements TransactionRepository {
 
+    /** {@inheritDoc} */
     @Override
     public void insert(Connection connection, long accountNumber, String type, double amount,
             String reference, String direction) throws SQLException {
@@ -37,6 +38,7 @@ public class JdbcTransactionRepository implements TransactionRepository {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<Transaction> findByAccountNumber(Connection connection, long accountNumber)
             throws SQLException {

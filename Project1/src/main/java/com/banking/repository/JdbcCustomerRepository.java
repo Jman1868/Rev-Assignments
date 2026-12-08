@@ -10,6 +10,7 @@ import com.banking.model.Customer;
 
 public class JdbcCustomerRepository implements CustomerRepository {
 
+    /** {@inheritDoc} */
     @Override
     public boolean emailExists(Connection connection, String email) throws SQLException {
         String query = "SELECT customer_id FROM customers WHERE LOWER(TRIM(email)) = LOWER(?)";
@@ -21,6 +22,7 @@ public class JdbcCustomerRepository implements CustomerRepository {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public int insert(Connection connection, String name, String email, String phone) throws SQLException {
         String query = "INSERT INTO customers (customer_name, email, phone) VALUES (?, ?, ?)";
@@ -43,6 +45,7 @@ public class JdbcCustomerRepository implements CustomerRepository {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public Customer findById(Connection connection, int customerId) throws SQLException {
         String query = "SELECT customer_id, customer_name, email, phone FROM customers WHERE customer_id = ?";
