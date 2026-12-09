@@ -112,7 +112,7 @@ abstract class BankingOperationsTestSupport {
             BigDecimal balance = (BigDecimal) invocation.getArgument(2);
             Account account = accounts.get(accountNumber);
             if (account != null) {
-                account.setAccountBalance(balance.doubleValue());
+                account.setAccountBalance(balance);
             }
             return null;
         }).when(accountRepository).updateBalance(eq(connection), anyLong(), any(BigDecimal.class));

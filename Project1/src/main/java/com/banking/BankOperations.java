@@ -24,7 +24,8 @@ public interface BankOperations {
     void createCustomer(Customer customer) throws SQLException;
 
     /**
-     * Creates a zero-balance Savings or Current account for an existing customer.
+     * Creates a Savings or Current account with its type-specific opening balance
+     * for an existing customer.
      *
      * @param customerId ID of the customer who owns the account
      * @param accountType account type: "Savings" or "Current"

@@ -25,7 +25,7 @@ public class JdbcAccountRepository implements AccountRepository {
             statement.setLong(1, account.getAccountNumber());
             statement.setInt(2, account.getCustomerId());
             statement.setString(3, account instanceof SavingsAccount ? "Savings" : "Current");
-            statement.setBigDecimal(4, BigDecimal.valueOf(account.getAccountBalance()).setScale(2));
+            statement.setBigDecimal(4, account.getAccountBalanceDecimal().setScale(2));
             statement.setDate(5, java.sql.Date.valueOf(account.getCreatedDate()));
 
             try {
@@ -101,7 +101,7 @@ public class JdbcAccountRepository implements AccountRepository {
         long accountNumber = results.getLong("account_number");
         int customerId = results.getInt("customer_id");
         String accountType = results.getString("account_type");
-        double balance = results.getBigDecimal("balance").doubleValue();
+        BigDecimal balance = results.getBigDecimal("balance");
         LocalDate createdDate = results.getDate("created_date").toLocalDate();
 
         if ("Savings".equalsIgnoreCase(accountType)) {

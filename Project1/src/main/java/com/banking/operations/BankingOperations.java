@@ -97,7 +97,8 @@ public class BankingOperations implements BankOperations {
 
     /**
      * Creates a new SavingsAccount or CurrentAccount for an existing customer.
-     * Account type matching is case-insensitive and starts with a zero balance.
+     * Account type matching is case-insensitive. Savings accounts start at $100.00
+     * and current accounts start at $0.00.
      *
      * @param customerId ID of an existing customer
      * @param accountType "Savings" or "Current"
@@ -121,9 +122,9 @@ public class BankingOperations implements BankOperations {
         Account account;
         long accountNumber = generateUniqueAccountNumber();
         if ("savings".equals(normalizedType)) {
-            account = new SavingsAccount(accountNumber, customerId, 0.0, LocalDate.now());
+            account = new SavingsAccount(accountNumber, customerId, LocalDate.now());
         } else {
-            account = new CurrentAccount(accountNumber, customerId, 0.0, LocalDate.now());
+            account = new CurrentAccount(accountNumber, customerId, LocalDate.now());
         }
         insertAccount(account);
         LOGGER.info("Created {} account for customer id={}", normalizedType, customerId);
@@ -188,11 +189,10 @@ public class BankingOperations implements BankOperations {
     @Override
     public void deposit(long accountNumber, double amount)
             throws InvalidAccountException, SQLException {
-        validateAmount(amount);
+        BigDecimal depositAmount = validateAmount(amount);
         Account account = findAccount(accountNumber);
-        double newBalance = account.getAccountBalance() + amount;
-        // Prevent a deposit that would produce an infinite balance value.
-        if (Double.isInfinite(newBalance)) {
+        BigDecimal newBalance = account.getAccountBalanceDecimal().add(depositAmount);
+        if (Double.isInfinite(newBalance.doubleValue())) {
             throw new IllegalArgumentException("Deposit would exceed the supported balance.");
         }
 
@@ -201,7 +201,7 @@ public class BankingOperations implements BankOperations {
         try {
             connection.setAutoCommit(false);
             accountRepository.updateBalance(connection, accountNumber,
-                    BigDecimal.valueOf(newBalance).setScale(2));
+                    newBalance.setScale(2));
             transactionRepository.insert(connection, accountNumber, "DEPOSIT", amount,
                     reference, null);
             connection.commit();
@@ -222,19 +222,18 @@ public class BankingOperations implements BankOperations {
     @Override
     public void withdraw(long accountNumber, double amount)
             throws InsufficientBalanceException, InvalidAccountException, SQLException {
-        validateAmount(amount);
+        BigDecimal withdrawalAmount = validateAmount(amount);
         Account account = findAccount(accountNumber);
-        if (amount > account.getAccountBalance()) {
+        BigDecimal newBalance = account.getAccountBalanceDecimal().subtract(withdrawalAmount);
+        if (newBalance.compareTo(account.getMinimumBalance()) < 0) {
             throw new InsufficientBalanceException("Insufficient funds.");
         }
-
-        double newBalance = account.getAccountBalance() - amount;
         String reference = nextReference("WDR");
         Connection connection = bankRepository.getConnection();
         try {
             connection.setAutoCommit(false);
             accountRepository.updateBalance(connection, accountNumber,
-                    BigDecimal.valueOf(newBalance).setScale(2));
+                    newBalance.setScale(2));
             transactionRepository.insert(connection, accountNumber, "WITHDRAWAL", amount, reference, null);
             connection.commit();
             account.setAccountBalance(newBalance);
@@ -274,30 +273,30 @@ public class BankingOperations implements BankOperations {
     @Override
     public void transferMoney(long senderAccount, long receiverAccount, double amount)
             throws InsufficientBalanceException, InvalidAccountException, SQLException {
-        validateAmount(amount);
+        BigDecimal transferAmount = validateAmount(amount);
         if (senderAccount == receiverAccount) {
             throw new IllegalArgumentException("Sender and receiver accounts must be different.");
         }
         Account sender = findAccount(senderAccount);
         Account receiver = findAccount(receiverAccount);
-        if (amount > sender.getAccountBalance()) {
+        BigDecimal senderBalance = sender.getAccountBalanceDecimal().subtract(transferAmount);
+        if (senderBalance.compareTo(sender.getMinimumBalance()) < 0) {
             throw new InsufficientBalanceException("Insufficient funds.");
         }
-        double receiverBalance = receiver.getAccountBalance() + amount;
-        if (Double.isInfinite(receiverBalance)) {
+        BigDecimal receiverBalance = receiver.getAccountBalanceDecimal().add(transferAmount);
+        if (Double.isInfinite(receiverBalance.doubleValue())) {
             throw new IllegalArgumentException("Transfer would exceed the supported balance.");
         }
 
         // The same reference links the sender debit and receiver credit as one transfer.
         String reference = nextReference("TRF");
-        double senderBalance = sender.getAccountBalance() - amount;
         Connection connection = bankRepository.getConnection();
         try {
             connection.setAutoCommit(false);
             accountRepository.updateBalance(connection, senderAccount,
-                    BigDecimal.valueOf(senderBalance).setScale(2));
+                    senderBalance.setScale(2));
             accountRepository.updateBalance(connection, receiverAccount,
-                    BigDecimal.valueOf(receiverBalance).setScale(2));
+                    receiverBalance.setScale(2));
             transactionRepository.insert(connection, senderAccount, "TRANSFER", amount, reference, "DEBIT");
             transactionRepository.insert(connection, receiverAccount, "TRANSFER", amount, reference, "CREDIT");
             connection.commit();
@@ -387,10 +386,15 @@ public class BankingOperations implements BankOperations {
     }
 
     // All money operations require a finite amount that is greater than zero.
-    private void validateAmount(double amount) {
-        if (Double.isNaN(amount) || Double.isInfinite(amount) || amount <= 0) {
+    private BigDecimal validateAmount(double amount) {
+        if (Double.isNaN(amount) || Double.isInfinite(amount)) {
             throw new IllegalArgumentException("Amount must be greater than zero.");
         }
+        BigDecimal decimalAmount = BigDecimal.valueOf(amount);
+        if (decimalAmount.signum() <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than zero.");
+        }
+        return decimalAmount;
     }
 
     private String nextReference(String prefix) {

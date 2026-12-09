@@ -1,5 +1,6 @@
 package com.banking.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -11,13 +12,21 @@ public abstract class Account {
 
     private long accountNumber;
     private int customerId;
-    private double accountBalance;
+    private BigDecimal accountBalance;
     private LocalDate createdDate;
 
     /**
      * Initializes the common fields shared by all account types.
      */
     public Account(long accountNumber, int customerId, double accountBalance, LocalDate createdDate) {
+        this(accountNumber, customerId, BigDecimal.valueOf(accountBalance), createdDate);
+    }
+
+    /**
+     * Initializes the common fields shared by all account types without converting
+     * a stored decimal balance through a binary floating-point value.
+     */
+    public Account(long accountNumber, int customerId, BigDecimal accountBalance, LocalDate createdDate) {
         this.accountNumber = accountNumber;
         this.customerId = customerId;
         this.accountBalance = accountBalance;
@@ -33,7 +42,17 @@ public abstract class Account {
     }
 
     public double getAccountBalance() {
+        return accountBalance.doubleValue();
+    }
+
+    public BigDecimal getAccountBalanceDecimal() {
         return accountBalance;
+    }
+
+    public abstract BigDecimal getMinimumBalance();
+
+    public void setAccountBalance(BigDecimal accountBalance) {
+        this.accountBalance = accountBalance;
     }
 
     public LocalDate getCreatedDate() {
@@ -49,7 +68,7 @@ public abstract class Account {
     }
 
     public void setAccountBalance(double accountBalance) {
-        this.accountBalance = accountBalance;
+        this.accountBalance = BigDecimal.valueOf(accountBalance);
     }
 
     public void setCreatedDate(LocalDate createdDate) {

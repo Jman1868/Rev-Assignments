@@ -22,7 +22,7 @@ class BankingOperationsTransactionTest extends BankingOperationsTestSupport {
     void depositsAndRecordsTransaction() throws Exception {
         operations.deposit(firstAccount.getAccountNumber(), 125.50);
 
-        assertEquals(125.50, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(225.50, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         List<Transaction> history = operations.getTransactionsForAccount(firstAccount.getAccountNumber());
         assertEquals(1, history.size());
         assertEquals("DEPOSIT", history.get(0).getTransactionType());
@@ -36,7 +36,7 @@ class BankingOperationsTransactionTest extends BankingOperationsTestSupport {
         assertThrows(IllegalArgumentException.class,
                 () -> operations.deposit(firstAccount.getAccountNumber(), -25.0));
 
-        assertEquals(0.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(100.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         assertEquals(0, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
         assertThrows(InvalidAccountException.class, () -> operations.deposit(-1, 10.0));
     }
@@ -46,7 +46,7 @@ class BankingOperationsTransactionTest extends BankingOperationsTestSupport {
         operations.deposit(firstAccount.getAccountNumber(), 100.0);
         operations.withdraw(firstAccount.getAccountNumber(), 35.0);
 
-        assertEquals(65.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(165.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         assertEquals(2, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
         Transaction withdrawal = operations.getTransactionsForAccount(firstAccount.getAccountNumber()).get(1);
         assertEquals("WITHDRAWAL", withdrawal.getTransactionType());
@@ -71,7 +71,7 @@ class BankingOperationsTransactionTest extends BankingOperationsTestSupport {
         assertThrows(IllegalArgumentException.class,
                 () -> operations.withdraw(firstAccount.getAccountNumber(), -25.0));
 
-        assertEquals(100.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(200.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         assertEquals(1, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
     }
 
@@ -86,7 +86,7 @@ class BankingOperationsTransactionTest extends BankingOperationsTestSupport {
         operations.deposit(firstAccount.getAccountNumber(), 200.0);
         operations.transferMoney(firstAccount.getAccountNumber(), secondAccount.getAccountNumber(), 75.0);
 
-        assertEquals(125.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(225.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         assertEquals(75.0, operations.checkBalance(secondAccount.getAccountNumber()), 0.001);
         List<Transaction> senderHistory = operations.getTransactionsForAccount(firstAccount.getAccountNumber());
         List<Transaction> receiverHistory = operations.getTransactionsForAccount(secondAccount.getAccountNumber());
@@ -110,9 +110,24 @@ class BankingOperationsTransactionTest extends BankingOperationsTestSupport {
         assertThrows(IllegalArgumentException.class,
                 () -> operations.transferMoney(firstAccount.getAccountNumber(), secondAccount.getAccountNumber(), -1.0));
 
-        assertEquals(50.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(150.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
         assertEquals(0.0, operations.checkBalance(secondAccount.getAccountNumber()), 0.001);
         assertEquals(1, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
         assertThrows(InvalidAccountException.class, () -> operations.viewTransactionHistory(-1));
+    }
+
+    @Test
+    void withdrawalsMayReachButNotCrossEachAccountMinimum() throws Exception {
+        operations.deposit(firstAccount.getAccountNumber(), 25.0);
+        operations.withdraw(firstAccount.getAccountNumber(), 25.0);
+        operations.deposit(secondAccount.getAccountNumber(), 25.0);
+        operations.withdraw(secondAccount.getAccountNumber(), 25.0);
+
+        assertEquals(100.0, operations.checkBalance(firstAccount.getAccountNumber()), 0.001);
+        assertEquals(0.0, operations.checkBalance(secondAccount.getAccountNumber()), 0.001);
+        assertThrows(InsufficientBalanceException.class,
+                () -> operations.withdraw(firstAccount.getAccountNumber(), 0.01));
+        assertThrows(InsufficientBalanceException.class,
+                () -> operations.withdraw(secondAccount.getAccountNumber(), 0.01));
     }
 }
