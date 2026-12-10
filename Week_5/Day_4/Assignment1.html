@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 1</title>
+
+
+     <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            padding-top: 50px;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 350px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        .input-section {
+            display: flex;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px 0 0 4px;
+        }
+
+        button#addBtn {
+            padding: 10px 15px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+        }
+
+        #message {
+            text-align: center;
+            font-size: 14px;
+            color: red;
+            height: 20px;
+            margin-bottom: 10px;
+        }
+
+        ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        li {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            margin-bottom: 8px;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 4px;
+        }
+
+
+        li.completed {
+            text-decoration: line-through;
+            color: gray;
+        }
+
+        .btn-group button {
+            margin-left: 5px;
+            padding: 5px 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .complete-btn {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .delete-btn {
+            background-color: #dc3545;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>My To-Do List</h2>
+        
+        <div class="input-section">
+            <input type="text" id="taskInput" placeholder="Enter a new task...">
+            <button id="addBtn">Add</button>
+        </div>
+
+        <p id="message"></p>
+
+        <ul id="taskList">
+        </ul>
+    </div>
+    
+
+    <script>
+
+     let taskInput = document.getElementById("taskInput");
+        let addBtn = document.getElementById("addBtn");
+        let taskList = document.getElementById("taskList");
+        let message = document.getElementById("message");
+
+
+        let tasks = [];
+
+
+        function addTask() {
+            let text = taskInput.value;
+
+
+            if (text === "") {
+                message.innerText = "Please enter a task.";
+                return;
+            }
+            if (text.length > 25) {
+                message.innerText = "Task must be 25 characters or less.";
+                return;
+            }
+
+  
+            tasks.push(text);
+            taskInput.value = "";
+            message.innerText = "Task added!";
+
+            showTasks();
+        }
+
+
+        function showTasks() {
+            taskList.innerHTML = "";
+
+            for (let i = 0; i < tasks.length; i++) {
+                let li = document.createElement("li");
+                li.innerText = tasks[i];
+                let completeBtn = document.createElement("button");
+                completeBtn.innerText = "Done";
+                completeBtn.className = "complete-btn";
+                completeBtn.addEventListener("click", () => {
+                    li.classList.toggle("completed");
+                });
+
+
+                let deleteBtn = document.createElement("button");
+                deleteBtn.innerText = "Delete";
+                deleteBtn.className = "delete-btn";
+
+                deleteBtn.addEventListener("click", () => {
+                    tasks.splice(i, 1); 
+                    showTasks(); 
+                });
+
+
+                let btnGroup = document.createElement("div");
+                btnGroup.className = "btn-group";
+                btnGroup.appendChild(completeBtn);
+                btnGroup.appendChild(deleteBtn);
+
+                li.innerText = tasks[i] + " ";
+                li.appendChild(btnGroup);
+
+                taskList.appendChild(li);
+            }
+        }
+
+        addBtn.addEventListener("click", addTask);
+
+        taskInput.addEventListener("keypress", (event) => {
+            if (event.key === "Enter") {
+                addTask();
+            }
+        });
+
+
+    </script>
+
+
+</body>
+</html>

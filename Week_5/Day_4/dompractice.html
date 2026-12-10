@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOM Manipulation</title>
+</head>
+<body>
+    <div id="main">
+        <p id="hint">This is a simple paragraph.</p>
+    </div>
+
+    <button type="button" onclick="insertElement()">Insert Element</button>
+    <button type="button" onclick="getElement()">Get Element</button>
+    <button type="button" onclick="setElement()">Set Element</button>
+    <button type="button" onclick="deleteElement()">Delete Element</button>
+
+    <script>
+        function insertElement() {
+            // Creating new <div> and setting its text
+            let newDiv = document.createElement("div");
+            let newContent = document.createTextNode("Hello, how are you?");
+            newDiv.appendChild(newContent);
+
+            // Get the main div to insert before
+            let currDiv = document.getElementById("main");
+            
+            document.body.insertBefore(newDiv, currDiv);
+        }
+
+        function getElement() {
+            let mainDiv = document.getElementById("main");
+            let content = mainDiv.innerHTML;
+            let text = mainDiv.textContent;
+            console.log(`Inner HTML: ${content}`);
+            console.log(`Text Content: ${text}`);
+
+            alert(content);
+            alert(text);
+        }
+
+        function setElement() {
+           let mainDiv= document.getElementById("main");
+           mainDiv.insertAdjacentElement("beforebegin","<p>uh</p>");
+
+        }
+
+       function deleteElement() {
+   
+            let hintElement = document.getElementById("hint");
+            
+            if (hintElement) {
+                hintElement.remove();
+            }
+        }
+    </script>
+</body>
+</html>

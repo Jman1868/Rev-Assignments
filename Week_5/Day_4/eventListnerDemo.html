@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login Form - Event Listener Demo</title>
+</head>
+<body>
+
+    <h2>Login Form</h2>
+
+    <form id="loginForm">
+
+        <label>Username:</label>
+        <input type="text" id="username" placeholder="Enter username">
+        <br><br>
+
+        <label>Password:</label>
+        <input type="password" id="password" placeholder="Enter password">
+        <br><br>
+
+        <button type="submit">Login</button>
+        <button type="reset">Reset</button>
+
+    </form>
+
+    <p id="message">Please enter your login details.</p>
+
+    <script>
+        let loginFormEL = document.getElementById("loginForm");
+        let usernameEL = document.getElementById("username");
+        let passwdEL = document.getElementById("password");
+
+        // Adding "submit" event listener to login form
+        loginFormEL.addEventListener("submit", (event) => {
+            // Prevent the default form submission (POST request)
+            event.preventDefault();
+
+            let msgEL = document.getElementById("message");
+
+            if (usernameEL.value === "admin" && passwdEL.value === "passwd") {
+                msgEL.textContent = `Login Successful; Welcome ${usernameEL.value}!`;
+            } else {
+                msgEL.textContent = `Invalid username and/or password`;
+            }
+        });
+
+
+       // Adding listener on username element for
+        // the event "input" to display entered username.
+        // Shows the message in the message element.
+
+        usernameEL.addEventListener("input",(event)=>{
+
+            let msgEL = document.getElementById("message");
+            msgEL.innerText = `You are typing: ${event.target.value}`;
+
+        });
+
+        passwdEL.addEventListener("keyup", (event) => {
+        let msgEL = document.getElementById("message");
+        msgEL.innerText = `Password length is ${passwdEL.value.length}`;
+    });
+
+    </script>
+</body>
+</html>
