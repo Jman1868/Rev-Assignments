@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fetch Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+            color: #333;
+        }
+        h2 {
+            margin-bottom: 15px;
+            color: #1a1a2e;
+        }
+        button {
+            padding: 10px 24px;
+            font-size: 16px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        button:hover {
+            background: #1d4ed8;
+        }
+        #result {
+            max-width: 800px;
+        }
+        .user-card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            border-left: 5px solid #2563eb;
+        }
+        .user-card p {
+            line-height: 1.7;
+            font-size: 15px;
+        }
+        .user-card .label {
+            font-weight: bold;
+            color: #555;
+        }
+        .user-card hr {
+            margin-top: 10px;
+            border: 0;
+            border-top: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+    <h2>Fetch Demo</h2>
+    <button onclick="getuser()">Get User</button>
+
+    <div id="result">
+
+    </div>
+
+    <script>
+
+        function getuser() {
+            //get json data
+            fetch("https://jsonplaceholder.typicode.com/users")
+            //converts response to json format
+            .then((response) => {
+                response.json()
+                .then(data => {
+                    let output = "";
+                    data.forEach(user => {
+                        output += "<div class='user-card'>";
+                        output += "<p>";
+                        output += "<span class='label'>ID:</span> " + user.id + "<br>";
+                        output += "<span class='label'>Name:</span> " + user.name + "<br>";
+                        output += "<span class='label'>Username:</span> " + user.username + "<br>";
+                        output += "<span class='label'>Email:</span> " + user.email + "<br>";
+                        output += "<span class='label'>Address:</span> " + user.address.street + ", " + user.address.suite + "<br>";
+                        output += "<span class='label'>City:</span> " + user.address.city + " &nbsp;|&nbsp; ";
+                        output += "<span class='label'>Zipcode:</span> " + user.address.zipcode + "<br>";
+                        output += "<span class='label'>Geo:</span> lat " + user.address.geo.lat + ", lng " + user.address.geo.lng + "<br>";
+                        output += "<span class='label'>Phone:</span> " + user.phone + "<br>";
+                        output += "<span class='label'>Website:</span> " + user.website + "<br>";
+                        output += "<span class='label'>Company:</span> " + user.company.name + "<br>";
+                        output += "<span class='label'>Catchphrase:</span> " + user.company.catchPhrase + "<br>";
+                        output += "<span class='label'>BS:</span> " + user.company.bs + "<br>";
+                        output += "</p>";
+                        output += "<hr>";
+                        output += "</div>";
+                    });
+                    document.getElementById("result").innerHTML = output;
+                    console.log("Success");
+                })
+                .catch((error) => {
+                    console.log(`Error: ${error}`);
+                })
+            })
+        }
+    </script>
+</body>
+</html>
