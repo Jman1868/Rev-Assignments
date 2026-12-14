@@ -9,7 +9,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "dependencies": {
+  "devDependencies": {
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }
 }
