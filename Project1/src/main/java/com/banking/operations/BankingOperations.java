@@ -1,27 +1,27 @@
 package com.banking.operations;
 
-import java.util.List;
-import java.util.Locale;
-import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.banking.BankOperations;
+import com.banking.exception.InsufficientBalanceException;
+import com.banking.exception.InvalidAccountException;
+import com.banking.model.Account;
+import com.banking.model.CurrentAccount;
+import com.banking.model.Customer;
+import com.banking.model.SavingsAccount;
+import com.banking.model.Transaction;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.BankRepository;
 import com.banking.repository.CustomerRepository;
 import com.banking.repository.TransactionRepository;
-import com.banking.exception.InsufficientBalanceException;
-import com.banking.exception.InvalidAccountException;
-import com.banking.model.Account;
-import com.banking.model.Customer;
-import com.banking.model.CurrentAccount;
-import com.banking.model.SavingsAccount;
-import com.banking.model.Transaction;
 import com.banking.utility.AccountNumberGenerator;
 import com.banking.utility.CustomerValidator;
 
@@ -393,6 +393,9 @@ public class BankingOperations implements BankOperations {
         BigDecimal decimalAmount = BigDecimal.valueOf(amount);
         if (decimalAmount.signum() <= 0) {
             throw new IllegalArgumentException("Amount must be greater than zero.");
+        }
+        if (decimalAmount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Amount cannot have more than 2 decimal places.");
         }
         return decimalAmount;
     }
