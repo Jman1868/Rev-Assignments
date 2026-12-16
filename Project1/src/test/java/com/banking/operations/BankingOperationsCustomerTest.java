@@ -3,11 +3,15 @@ package com.banking.operations;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Locale;
 
@@ -56,6 +60,30 @@ class BankingOperationsCustomerTest extends BankingOperationsTestSupport {
         assertEquals(customer.getEmail(), retrieved.getEmail());
         assertEquals(customer.getPhone(), retrieved.getPhone());
         assertThrows(IllegalArgumentException.class, () -> operations.getCustomerById(-1));
+    }
+
+    @Test
+    void displaysFormattedCustomerDetailsAndAccountTypes() throws SQLException {
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(output));
+
+            operations.viewCustomerDetails(customer.getCustomerId());
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        String details = new String(output.toByteArray(), StandardCharsets.UTF_8);
+        assertTrue(details.contains("CUSTOMER DETAILS"));
+        assertTrue(details.contains("Customer ID : " + customer.getCustomerId()));
+        assertTrue(details.contains("Name        : " + customer.getCustomerName()));
+        assertTrue(details.contains("Email       : " + customer.getEmail()));
+        assertTrue(details.contains("Phone       : " + customer.getPhone()));
+        assertTrue(details.contains("Account Type   : Savings"));
+        assertTrue(details.contains("Account Type   : Current"));
+        assertTrue(details.contains("Balance        : $100.00"));
+        assertTrue(details.contains("Balance        : $0.00"));
     }
 
     @Test

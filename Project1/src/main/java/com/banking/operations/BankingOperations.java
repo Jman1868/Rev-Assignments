@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
@@ -31,6 +32,8 @@ import com.banking.utility.CustomerValidator;
 public class BankingOperations implements BankOperations {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BankingOperations.class);
+    private static final DateTimeFormatter TRANSACTION_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final BankRepository bankRepository;
     private final CustomerRepository customerRepository;
@@ -141,19 +144,36 @@ public class BankingOperations implements BankOperations {
     @Override
     public void viewCustomerDetails(int customerId) throws SQLException {
         Customer customer = getCustomerById(customerId);
-        System.out.println(customer);
-        System.out.println("Accounts:");
-        boolean hasAccounts = false;
+        System.out.println("\n========== CUSTOMER DETAILS ==========");
+        System.out.printf("Customer ID : %d%n", customer.getCustomerId());
+        System.out.printf("Name        : %s%n", customer.getCustomerName());
+        System.out.printf("Email       : %s%n", customer.getEmail());
+        System.out.printf("Phone       : %s%n", customer.getPhone());
+        System.out.println("\n=============== ACCOUNTS ===============");
         try (Connection connection = bankRepository.getConnection()) {
             List<Account> accounts = accountRepository.findByCustomerId(connection, customerId);
             LOGGER.info("Displaying customer id={} with {} account(s)", customerId, accounts.size());
-            for (Account account : accounts) {
-                System.out.println(account);
-                hasAccounts = true;
+            if (accounts.isEmpty()) {
+                System.out.println("No accounts found.");
+                return;
             }
-        }
-        if (!hasAccounts) {
-            System.out.println("No accounts found.");
+            for (Account account : accounts) {
+                String accountType;
+                if (account instanceof SavingsAccount) {
+                    accountType = "Savings";
+                } else if (account instanceof CurrentAccount) {
+                    accountType = "Current";
+                } else {
+                    throw new IllegalStateException(
+                            "Unsupported account type: " + account.getClass().getName());
+                }
+                System.out.println("-----------------------------------------");
+                System.out.printf("Account Number : %d%n", account.getAccountNumber());
+                System.out.printf("Account Type   : %s%n", accountType);
+                System.out.printf(Locale.US, "Balance        : $%,.2f%n",
+                        account.getAccountBalanceDecimal());
+                System.out.printf("Opened         : %s%n", account.getCreatedDate());
+            }
         }
     }
 
@@ -324,13 +344,26 @@ public class BankingOperations implements BankOperations {
         List<Transaction> accountTransactions = getTransactionsForAccount(accountNumber);
         LOGGER.info("Displaying transaction history with {} entr{}",
                 accountTransactions.size(), accountTransactions.size() == 1 ? "y" : "ies");
-        System.out.println("Transaction history for account " + accountNumber + ":");
+        System.out.println("\n========== TRANSACTION HISTORY ==========");
+        System.out.println("Account Number: " + accountNumber);
         if (accountTransactions.isEmpty()) {
             System.out.println("No transactions found.");
             return;
         }
+        System.out.println("\n");
+        System.out.printf("%-5s | %-19s | %-18s | %14s | %s%n",
+                "TRAN_ID", "DATE / TIME", "TYPE", "AMOUNT", "REFERENCE");
+        System.out.println("------+---------------------+--------------------+----------------+------------------------");
         for (Transaction transaction : accountTransactions) {
-            System.out.println(transaction);
+            String type = transaction.getTransactionType().replace('_', ' ');
+            String reference = transaction.getTransactionReference() == null
+                    ? "N/A" : transaction.getTransactionReference();
+            System.out.printf(Locale.US, "%-5d | %-19s | %-18s | $%,12.2f | %s%n",
+                    transaction.getTransactionId(),
+                    transaction.getTransactionDate().format(TRANSACTION_DATE_FORMAT),
+                    type,
+                    transaction.getAmount(),
+                    reference);
         }
     }
 

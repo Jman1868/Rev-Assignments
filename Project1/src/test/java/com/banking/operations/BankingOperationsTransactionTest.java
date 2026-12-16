@@ -2,7 +2,11 @@ package com.banking.operations;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -114,6 +118,28 @@ class BankingOperationsTransactionTest extends BankingOperationsTestSupport {
         assertEquals(0.0, operations.checkBalance(secondAccount.getAccountNumber()), 0.001);
         assertEquals(1, operations.getTransactionsForAccount(firstAccount.getAccountNumber()).size());
         assertThrows(InvalidAccountException.class, () -> operations.viewTransactionHistory(-1));
+    }
+
+    @Test
+    void displaysFormattedTransactionHistory() throws Exception {
+        operations.deposit(firstAccount.getAccountNumber(), 1250.5);
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(output));
+
+            operations.viewTransactionHistory(firstAccount.getAccountNumber());
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        String history = new String(output.toByteArray(), StandardCharsets.UTF_8);
+        assertTrue(history.contains("TRANSACTION HISTORY"));
+        assertTrue(history.contains("Account Number: " + firstAccount.getAccountNumber()));
+        assertTrue(history.contains("DATE / TIME"));
+        assertTrue(history.contains("DEPOSIT"));
+        assertTrue(history.contains("$") && history.contains("1,250.50"));
+        assertTrue(history.contains("DEP-"));
     }
 
     @Test
