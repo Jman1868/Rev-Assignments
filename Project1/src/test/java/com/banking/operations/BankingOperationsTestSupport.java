@@ -151,8 +151,7 @@ abstract class BankingOperationsTestSupport {
             return Collections.unmodifiableList(new ArrayList<>(history));
         });
 
-        operations = new BankingOperations(
-                bankRepository, customerRepository, accountRepository, transactionRepository);
+        operations = new BankingOperations(bankRepository, customerRepository, accountRepository, transactionRepository);
         customer = new Customer("Test Customer", uniqueEmail("test"), "5550101000");
         operations.createCustomer(customer);
         firstAccount = operations.createAccount(customer.getCustomerId(), "Savings");

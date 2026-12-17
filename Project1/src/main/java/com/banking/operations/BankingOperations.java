@@ -32,8 +32,7 @@ import com.banking.utility.CustomerValidator;
 public class BankingOperations implements BankOperations {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BankingOperations.class);
-    private static final DateTimeFormatter TRANSACTION_DATE_FORMAT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter TRANSACTION_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final BankRepository bankRepository;
     private final CustomerRepository customerRepository;
@@ -342,8 +341,7 @@ public class BankingOperations implements BankOperations {
     public void viewTransactionHistory(long accountNumber)
             throws InvalidAccountException, SQLException {
         List<Transaction> accountTransactions = getTransactionsForAccount(accountNumber);
-        LOGGER.info("Displaying transaction history with {} entr{}",
-                accountTransactions.size(), accountTransactions.size() == 1 ? "y" : "ies");
+        LOGGER.info("Displaying transaction history with {} entr{}", accountTransactions.size(), accountTransactions.size() == 1 ? "y" : "ies");
         System.out.println("\n========== TRANSACTION HISTORY ==========");
         System.out.println("Account Number: " + accountNumber);
         if (accountTransactions.isEmpty()) {
@@ -356,8 +354,7 @@ public class BankingOperations implements BankOperations {
         System.out.println("------+---------------------+--------------------+----------------+------------------------");
         for (Transaction transaction : accountTransactions) {
             String type = transaction.getTransactionType().replace('_', ' ');
-            String reference = transaction.getTransactionReference() == null
-                    ? "N/A" : transaction.getTransactionReference();
+            String reference = transaction.getTransactionReference() == null ? "N/A" : transaction.getTransactionReference();
             System.out.printf(Locale.US, "%-5d | %-19s | %-18s | $%,12.2f | %s%n",
                     transaction.getTransactionId(),
                     transaction.getTransactionDate().format(TRANSACTION_DATE_FORMAT),
