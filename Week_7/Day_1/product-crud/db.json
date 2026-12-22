@@ -1,0 +1,24 @@
+{
+  "products": [
+    {
+      "price": 550001,
+      "id": "1"
+    },
+    {
+      "pName": "dwdwdwdw",
+      "price": 222222,
+      "id": "2"
+    },
+    {
+      "pname": "Tablet",
+      "price": 3400,
+      "id": "3"
+    },
+    {
+      "pName": "meowth",
+      "price": 1121,
+      "id": "Bo14xPsHBZg"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}
