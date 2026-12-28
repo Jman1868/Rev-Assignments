@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- Address bean -->
+    <bean id="ad1" class="com.cts.beans.Address">
+        <property name="street"  value="123 Main Street"/>
+        <property name="city"    value="New York"/>
+        <property name="state"   value="New York"/>
+        <property name="zipCode" value="10001"/>
+    </bean>
+
+    <!-- Employee 1 : SETTER injection (all properties via <property>) -->
+    <bean id="emp1" class="com.cts.beans.Employee">
+        <property name="id"      value="1"/>
+        <property name="name"    value="Jonathen Joestar"/>
+        <property name="salary"  value="15000"/>
+        <property name="address" ref="ad1"/>
+    </bean>
+
+    <!-- Employee 2 : SETTER injection -->
+    <bean id="emp2" class="com.cts.beans.Employee">
+        <property name="id"      value="2"/>
+        <property name="name"    value="Greg Brando"/>
+        <property name="salary"  value="25000"/>
+        <property name="address" ref="ad1"/>
+    </bean>
+
+</beans>
