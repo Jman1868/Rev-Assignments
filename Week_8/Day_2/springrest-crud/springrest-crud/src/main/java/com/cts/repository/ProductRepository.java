@@ -33,4 +33,9 @@ public class ProductRepository {
                 .filter(product -> product.getId() == id)
                 .findFirst();
     }
+
+    public Product createProduct(Product product) {
+        products.add(product);
+        return product;
+    }
 }

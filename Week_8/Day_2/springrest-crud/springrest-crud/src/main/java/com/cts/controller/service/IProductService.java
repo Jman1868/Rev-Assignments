@@ -8,4 +8,5 @@ import com.cts.entity.Product;
 public interface IProductService {
     List<Product> getAllProducts();
     Optional<Product> getProductById(int id);
+    Product createProduct(Product product);
 }

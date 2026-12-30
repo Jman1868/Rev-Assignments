@@ -7,13 +7,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cts.entity.Product;
 import com.cts.controller.service.IProductService;
+import com.cts.exception.ResourcesNotFoundException;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
 
 
 @RestController
@@ -38,15 +39,17 @@ public class ProductController {
         return productService.getAllProducts();
     }
 
+    @PostMapping("/products")
+    public Product addProduct(@RequestBody Product product) {
+        return productService.createProduct(product);
+    }
+
     @GetMapping("products/{id}")
-    public ResponseEntity<Product> getProductById(@PathVariable int id) {
+    public ResponseEntity<Product> getProductById(@PathVariable int id)
+            throws ResourcesNotFoundException {
         Optional<Product> product = productService.getProductById(id);
-
-        if (product.isPresent()) {
-            return ResponseEntity.ok(product.get());
-        }
-
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(product.orElseThrow(
+                () -> new ResourcesNotFoundException("Product not found with id: " + id)));
     }
 
 }

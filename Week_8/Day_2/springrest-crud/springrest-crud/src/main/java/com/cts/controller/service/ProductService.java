@@ -28,4 +28,9 @@ public class ProductService implements IProductService {
     public Optional<Product> getProductById(int id) {
         return productRepository.getProductById(id);
     }
+
+    @Override
+    public Product createProduct(Product product) {
+        return productRepository.createProduct(product);
+    }
 }
